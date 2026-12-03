@@ -22,6 +22,13 @@
 
 ---
 
+## What's new in 0.6
+
+- **`gatetrain record -- <command>`** puts a build that runs outside a chain into the ledger: wall time, exit code, peak memory, target-folder growth. Use it for a worker's `cargo test` or a lane's gates on a PC.
+- **`gatetrain advise`** now names the costliest recorded commands, the largest target folders with their last use, and flaky steps, each with its evidence. It only prints.
+- **Windows:** the command line starts again (a stack overflow killed it before any command), so `check`, `tidy` and `advise` work with a Windows `hosts.toml`.
+- **`tidy`** reports what a Docker cache prune really freed, even when `docker system df` had planned less.
+
 ## Why gatetrain
 
 Once several agents write code in parallel and one verification run takes hours, the hard part is no longer writing code. It is keeping the

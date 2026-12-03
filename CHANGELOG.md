@@ -2,6 +2,15 @@
 
 The version is `workspace.package.version` in `Cargo.toml`; one entry per released version, newest first.
 
+## 0.6.0
+
+Builds that do not run in a chain, advice you can act on, a tidy count that was wrong, and a command line that starts on Windows.
+
+- `gatetrain record [--db L] [--target DIR] -- <command>`: runs one command (a worker's `cargo test`, a lane's gates) and stores one row in the ledger: wall time, exit code, the peak memory of the command's biggest process (Linux and macOS), and how much its target folder grew (`--target`, or `CARGO_TARGET_DIR`). The command's own exit code is the exit code of `record`. The table is created on first use.
+- `advise` now also prints, with an evidence line each and never applying anything: the three costliest recorded commands (runs, median and longest wall time, peak memory, target growth, failures), the three largest target folders of 5 GB and up with their last use (`[tidy] target_roots`), and flaky steps (red in one run, green in another, same commit).
+- Fix: `tidy` counted "0 B reclaimed" for a build-cache prune that freed gigabytes when `docker system df` had planned less (a real host: the prune freed about 49 GB, the report said 0 B). The prune's own printed total is now the number, whatever the plan said; the logged size after is never negative.
+- Fix: on Windows the command line overflowed the 1 MB main-thread stack before any command ran, even `gatetrain --version`. The program now runs on a 64 MB thread. `check`, `tidy` and `advise` run on Windows with a `hosts.toml` (a Windows host also names a `link_canary` folder and `link_canary_count`, see the tidy section).
+
 ## 0.5.3
 
 Four ways past the archive's secret scan, closed (round 3 of the independent read).
