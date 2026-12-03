@@ -2,6 +2,10 @@
 
 The version is `workspace.package.version` in `Cargo.toml`; one entry per released version, newest first.
 
+## 0.6.2
+
+- Fix: a link to a build target folder (a second name for the same folder) is counted once. `advise` listed one 530 GB folder twice and added 1,111 GB of "stale target folders" for 560 GB on disk.
+
 ## 0.6.1
 
 - Fix: `advise` now reads `target_roots` from the top-level `[tidy]` table of the config (where the config file keeps it), not only from a host's own `[hosts.tidy]`. Before, "stale target folders: not measured" was printed even with roots set, and the largest-target-folder advice never fired.
