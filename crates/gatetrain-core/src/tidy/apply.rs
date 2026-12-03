@@ -97,7 +97,7 @@ pub fn apply_plan_report(host: &Host, runner: &dyn Runner, cfg: &TidyCfg, inv: &
                 }
                 Err(e) => return Err(e),
             };
-            set(&mut rec, "after_bytes", J::opt_int(after));
+            set(&mut rec, "after_bytes", J::opt_int(after.map(|a| a.max(0))));
             set(&mut rec, "status", J::s(status));
             set(&mut rec, "note", J::s(&note));
             if let Some(fb) = fb {
@@ -107,8 +107,9 @@ pub fn apply_plan_report(host: &Host, runner: &dyn Runner, cfg: &TidyCfg, inv: &
             log_action(log, &J::Obj(rec))?;
             if status == "ok" {
                 done += 1;
-                if let (Some(b), Some(a)) = (it.bytes, after) {
-                    reclaimed += (b - a).max(0);
+                // a missing plan counts as 0: `after` may be below it (negative) when docker printed more than `docker system df` planned
+                if let Some(a) = after {
+                    reclaimed += (it.bytes.unwrap_or(0) - a).max(0);
                 }
             } else {
                 failed += 1;
@@ -317,8 +318,8 @@ pub fn do_item(ops: &Ops, cfg: &TidyCfg, it: &Item, now: Option<f64>) -> R<Done>
             let df_after = docker_type_bytes(ops, "Build Cache")?;
             // the command's own report is the measurement; `docker system df` (a whole-host before/after) is the fallback only
             let (after, freed) = match (r.ok().then(|| docker_reported_total(&r.out)).flatten(), it.bytes) {
-                (Some(f), Some(b)) => (Some((b - f).max(0)), format!("{} (as docker reported)", super::inventory::human(Some(f)))),
-                (Some(f), None) => (None, format!("{} (as docker reported)", super::inventory::human(Some(f)))),
+                // not clamped: docker can free more than `system df` called reclaimable, and the caller reads `planned - after` as the freed bytes
+                (Some(f), b) => (Some(b.unwrap_or(0) - f), format!("{} (as docker reported)", super::inventory::human(Some(f)))),
                 // planned sizes and this system-df fallback stay binary (1024) because the golden transcripts pin them: ~7% high at GB scale, fallback only
                 (None, _) => measured_after(it.bytes, before, df_after),
             };

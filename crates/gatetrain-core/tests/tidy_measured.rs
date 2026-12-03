@@ -106,3 +106,25 @@ fn docker_saying_zero_is_zero_whatever_df_says() {
     let (_done, _failed, reclaimed) = report(&sim, &["cache"], &d);
     assert_eq!(reclaimed, 0, "the command's own report wins over a before/after of the whole host");
 }
+
+// ---- the plan understates: docker df called the cache "0B reclaimable" but the prune removed 2.5 GB (a real host, 2026-12-04:
+// the prune freed about 49 GB and tidy printed "0 B reclaimed")
+
+#[test]
+fn a_prune_that_frees_more_than_df_planned_still_reports_what_docker_printed() {
+    let sim = linux_sim();
+    sim.pre(Box::new(|s, c| {
+        if c.starts_with("docker builder prune") {
+            return Some(RunOut::done(0, "Total reclaimed space: 2.5GB\n"));
+        }
+        let _ = s;
+        None
+    }));
+    sim.s().cache_row = Some("Build Cache|8GB|0B\nImages|3GB|1GB\n".into());
+    let d = tempfile::tempdir().unwrap();
+    let (done, failed, reclaimed) = report(&sim, &["cache"], &d);
+    assert_eq!((done, failed), (1, 0));
+    assert_eq!(reclaimed, 2_500_000_000, "the prune printed 2.5GB; a planned figure of 0 must not hide it");
+    let log = std::fs::read_to_string(d.path().join("l")).unwrap();
+    assert!(!log.contains("\"after_bytes\":-"), "the logged size after is never negative: {log}");
+}
