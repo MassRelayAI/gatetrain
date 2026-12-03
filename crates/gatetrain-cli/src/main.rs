@@ -12,6 +12,7 @@ mod chaincmd;
 mod forcecmd;
 mod guardcmd;
 mod probecmd;
+mod recordcmd;
 mod holdcmd;
 mod metricscmd;
 mod mhcmd;
@@ -118,6 +119,8 @@ enum Cmd {
     Probe(probecmd::ProbeArgs),
     /// Read the ledger and say which config change would save time, with evidence, minutes (or unknown) and confidence. Prints only; applies nothing
     Advise(advisecmd::AdviseArgs),
+    /// Run one command outside a chain and store its wall time, exit code, peak memory and target-folder growth in the ledger
+    Record(recordcmd::RecordArgs),
     /// One bounded pass: doctor and `tidy --auto` per host, ingest finished logs, advance every open batch, one advice line, the storm line (3 to 6 lines; exit 1 when a batch needs a person)
     Tick(tickcmd::TickArgs),
     /// Run a steps file: fast then slow tier in parallel, full output per step, log-format lines on stdout, a stamp when green and clean
@@ -494,6 +497,14 @@ enum LedgerCmd {
 }
 
 fn main() -> ExitCode {
+    // Windows gives the main thread 1 MB, which the command tree overflows before any command runs (even `--version`): run on a thread with room
+    match std::thread::Builder::new().stack_size(64 * 1024 * 1024).spawn(real_main) {
+        Ok(h) => h.join().unwrap_or_else(|_| ExitCode::from(101)),
+        Err(_) => real_main(),
+    }
+}
+
+fn real_main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match Cli::try_parse().map(|c| run(c, &args)) {
         Ok(Ok(code)) => code,
@@ -623,6 +634,7 @@ fn run(cli: Cli, _raw: &[String]) -> Result<ExitCode> {
         Cmd::Tick(a) => tickcmd::run(a),
         Cmd::Probe(a) => probecmd::run(a),
         Cmd::Advise(a) => advisecmd::run(a),
+        Cmd::Record(a) => recordcmd::run(a),
         Cmd::PrivacyCheck { root, hash } => Ok(ExitCode::from(gatetrain_core::privacy::run(&root, hash.as_deref()) as u8)),
         Cmd::Watch { config, now } => {
             let cfg = match gatetrain_core::watch::load_cfg(&config) {
