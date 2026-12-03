@@ -263,6 +263,19 @@ impl Default for Config {
     }
 }
 
+/// `target_roots` of a `[tidy]` table: the folders whose direct children are build target folders.
+fn target_roots_of(t: &Tbl) -> Vec<String> {
+    t.get("target_roots").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+}
+
+impl Host {
+    /// The host's own `[hosts.tidy] target_roots`, else the top-level `[tidy] target_roots` of the config.
+    pub fn target_roots(&self, cfg: &Config) -> Vec<String> {
+        let own = target_roots_of(&self.tidy);
+        if own.is_empty() { target_roots_of(&cfg.tidy) } else { own }
+    }
+}
+
 impl Config {
     /// `[stack] generated_dirs` (validated as a list of strings by `parse`).
     pub fn generated_dirs(&self) -> Vec<String> {
