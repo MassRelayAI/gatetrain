@@ -4,6 +4,7 @@ pub mod advise;
 pub mod analysis;
 pub mod batch;
 pub mod batchcfg;
+pub mod builds;
 pub mod canon;
 pub mod chain;
 pub mod config;
