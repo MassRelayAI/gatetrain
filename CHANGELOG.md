@@ -2,6 +2,10 @@
 
 The version is `workspace.package.version` in `Cargo.toml`; one entry per released version, newest first.
 
+## 0.6.1
+
+- Fix: `advise` now reads `target_roots` from the top-level `[tidy]` table of the config (where the config file keeps it), not only from a host's own `[hosts.tidy]`. Before, "stale target folders: not measured" was printed even with roots set, and the largest-target-folder advice never fired.
+
 ## 0.6.0
 
 Builds that do not run in a chain, advice you can act on, a tidy count that was wrong, and a command line that starts on Windows.
