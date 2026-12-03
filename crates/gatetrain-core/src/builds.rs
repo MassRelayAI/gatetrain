@@ -116,7 +116,8 @@ pub fn largest_targets(roots: &[String], top: usize) -> Vec<TargetInfo> {
     for r in roots {
         for e in std::fs::read_dir(r).into_iter().flatten().flatten() {
             let p = e.path();
-            if !p.is_dir() {
+            // a link is the same bytes as what it points to: counted once, under the real folder
+            if !p.is_dir() || std::fs::symlink_metadata(&p).map(|m| m.file_type().is_symlink()).unwrap_or(true) {
                 continue;
             }
             let mut newest = std::fs::metadata(&p).and_then(|m| m.modified()).ok();

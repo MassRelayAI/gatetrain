@@ -86,3 +86,15 @@ fn flaky_steps_are_advised_with_their_counts() {
     assert!(a[0].evidence.iter().any(|e| e.contains("2 green") && e.contains("1 red")), "{:?}", a[0].evidence);
     assert!(advise_flaky(&[]).is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_link_to_a_target_folder_is_not_counted_twice() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("real")).unwrap();
+    std::fs::write(root.path().join("real/f"), vec![0u8; 2_000_000]).unwrap();
+    std::os::unix::fs::symlink(root.path().join("real"), root.path().join("alias")).unwrap();
+    let t = largest_targets(&[root.path().to_string_lossy().into()], 5);
+    assert_eq!(t.len(), 1, "the link is the same bytes as its target: {t:?}");
+    assert!(t[0].path.ends_with("real"));
+}
